@@ -1,0 +1,106 @@
+trigger:
+- main
+
+variables:
+  ACR_NAME: imagestorage
+
+stages:
+
+# 🔹 Stage 1: Build All Microservices
+- stage: Build
+  jobs:
+
+  - template: templates/build-template.yml
+    parameters:
+      serviceName: adservice
+      dockerfilePath: src/adservice/Dockerfile
+      imageRepository: adservice
+
+  - template: templates/build-template.yml
+    parameters:
+      serviceName: cartservice
+      dockerfilePath: src/cartservice/Dockerfile
+      imageRepository: cartservice
+
+  - template: templates/build-template.yml
+    parameters:
+      serviceName: checkoutservice
+      dockerfilePath: src/checkoutservice/Dockerfile
+      imageRepository: checkoutservice
+
+# 👉 same for all services
+
+---
+
+# 🔹 Stage 2: Deploy to DEV
+trigger:
+- main
+
+variables:
+  ACR_NAME: imagestorage
+
+stages:
+
+# 🔹 Stage 1: Build All Microservices
+- stage: Build
+  jobs:
+
+  - template: templates/build-template.yml
+    parameters:
+      serviceName: adservice
+      dockerfilePath: src/adservice/Dockerfile
+      imageRepository: adservice
+
+  - template: templates/build-template.yml
+    parameters:
+      serviceName: cartservice
+      dockerfilePath: src/cartservice/Dockerfile
+      imageRepository: cartservice
+
+  - template: templates/build-template.yml
+    parameters:
+      serviceName: checkoutservice
+      dockerfilePath: src/checkoutservice/Dockerfile
+      imageRepository: checkoutservice
+
+# 👉 same for all services
+
+---
+
+# 🔹 Stage 2: Deploy to DEV
+- stage: Dev
+  dependsOn: Build
+  jobs:
+  - template: templates/deploy-template.yml
+    parameters:
+      environment: dev
+      serviceName: adservice
+      imageRepository: adservice
+
+---
+
+# 🔹 Stage 3: Deploy to QA (Approval)
+- stage: QA
+  dependsOn: Dev
+  condition: succeeded()
+
+  jobs:
+  - template: templates/deploy-template.yml
+    parameters:
+      environment: qa
+      serviceName: adservice
+      imageRepository: adservice
+
+---
+
+# 🔹 Stage 4: Deploy to PROD (Approval)
+- stage: Prod
+  dependsOn: QA
+  condition: succeeded()
+
+  jobs:
+  - template: templates/deploy-template.yml
+    parameters:
+      environment: prod
+      serviceName: adservice
+      imageRepository: adservice

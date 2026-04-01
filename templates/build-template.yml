@@ -1,0 +1,36 @@
+parameters:
+  services:
+    - adservice
+    - cartservice
+    - checkoutservice
+    - emailservice
+    - frontend
+    - loadgenerator
+    - paymentservice
+    - productcatalogservice
+    - recommendationservice
+    - shippingservice
+jobs:
+- job: Build_${{ parameters.serviceName }}
+  displayName: Build ${{ parameters.serviceName }}
+
+  pool:
+    vmImage: 'ubuntu-latest'
+
+  steps:
+  - checkout: self
+
+  - script: |
+      echo "Running Unit Tests for ${{ parameters.serviceName }}"
+      # Example: npm test / mvn test
+    displayName: Unit Test
+
+  - task: Docker@2
+    displayName: Build & Push Image
+    inputs:
+      containerRegistry: 'acr-service-connection'
+      repository: '${{ parameters.imageRepository }}'
+      command: 'buildAndPush'
+      Dockerfile: '${{ parameters.dockerfilePath }}'
+      tags: |
+        $(Build.BuildId)
